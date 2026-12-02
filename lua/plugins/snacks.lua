@@ -49,6 +49,17 @@ return {
   cond = profile() == "default",
   priority = 1000,
   lazy = false,
+  config = function(_, opts)
+    require("snacks").setup(opts)
+    -- tuios passes the kitty graphics protocol through but has no unicode placeholders.
+    -- snacks doesn't know it, so it marks it unsupported and the picker shows no image preview.
+    table.insert(Snacks.image.terminal.envs(), {
+      name = "tuios",
+      terminal = "tuios",
+      supported = true,
+      placeholders = false,
+    })
+  end,
   init = function()
     vim.api.nvim_create_autocmd("User", {
       pattern = "VeryLazy",
@@ -197,7 +208,7 @@ return {
   opts = {
     bigfile = {},
     explorer = {},
-    image = {},
+    image = { doc = { inline = false, float = true } },
     input = {},
     words = {},
     notifier = {},
