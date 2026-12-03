@@ -29,8 +29,8 @@ return {
     opts = {
       keymaps = {
         accept_suggestion = "<a-s-l>",
-        clear_suggestion = "<c-j>",
-        accept_word = "<c-l>",
+        clear_suggestion = "<a-j>",
+        accept_word = "<a-l>",
       }
     },
   },
@@ -46,6 +46,8 @@ return {
         preset = "super-tab",
         ["<up>"] = { "fallback" },
         ["<down>"] = { "fallback" },
+        ["<c-k>"] = false,
+        ["<a-k>"] = { "show_signature", "hide_signature", "fallback" },
       },
       appearance = { nerd_font_variant = "mono" },
       snippets = { preset = "luasnip" },
