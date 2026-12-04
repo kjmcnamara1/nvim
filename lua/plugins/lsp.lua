@@ -77,6 +77,28 @@ return {
         ["cargo:https://github.com/oxalica/nil"] = { lsp = "nil_ls" },
       },
     },
+    config = function(plugin, opts)
+      -- Bundled lspconfig on rtp now, so ftplugins can vim.lsp.enable()
+      -- servers miser doesn't manage (mojo, qmlls)
+      vim.opt.rtp:prepend(plugin.dir .. "/deps/nvim-lspconfig")
+      -- setup() makes 4 blocking `mise` calls (~200ms); run it after the
+      -- first draw. vim.lsp.enable() then attaches to already-open buffers.
+      vim.schedule(function()
+        -- After startup every vim.lsp.enable() re-fires FileType on all
+        -- buffers; miser enables servers one by one, which can spawn
+        -- duplicate clients (e.g. ruby_lsp's reuse_client). Batch them into
+        -- a single enable() call.
+        local enable, names = vim.lsp.enable, {}
+        vim.lsp.enable = function(name, on)
+          if on == false then return enable(name, on) end
+          vim.list_extend(names, type(name) == "table" and name or { name })
+        end
+        local ok, err = pcall(require("miser").setup, opts)
+        vim.lsp.enable = enable
+        if #names > 0 then enable(names) end
+        if not ok then error(err) end
+      end)
+    end,
   },
 
   {

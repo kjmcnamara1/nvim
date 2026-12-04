@@ -51,3 +51,12 @@ mason-nvim-dap and nvim-lspconfig. No loss of current functionality.
 ## Left to the builder
 Exact mise backend per tool; verifying each server starts (`:checkhealth
 vim.lsp`) and each formatter runs.
+
+## Amendments during implementation
+- Tools live in `conf.d/neovim/mise.neovim.toml`; `neovim` added to the
+  `angel` env set in `miserc.toml`. Non-registry tools need `lazy_bins`;
+  `ruby` and `uv` declared (lazy) for the gem/pipx backends.
+- miser setup is deferred with `vim.schedule` (its 4 sync `mise` calls cost
+  ~200 ms of startup); the bundled lspconfig is put on rtp synchronously,
+  and miser's per-server `vim.lsp.enable` calls are batched into one to
+  avoid duplicate ruby_lsp clients.
