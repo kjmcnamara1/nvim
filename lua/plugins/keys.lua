@@ -90,7 +90,7 @@ return {
       { "<leader>h",  group = "Hunks (Git)",    mode = { "n", "x" } },
       { "<leader>s",  group = "Pick/Select",    mode = { "n", "x" } },
       { "<leader>L",  "<cmd>Lazy<cr>",          desc = "Lazy Plugin Manager" },
-      { "<c-c>",      "<c-w>q",                 desc = "Window: Close" },
+      { "<a-bs>",     "<c-w>q",                 desc = "Window: Close" },
       { "u",          "u",                      desc = "Undo" },
       { "U",          "<c-r>",                  desc = "Redo" },
       { "gx",         ":sil !open <cWORD><cr>", desc = "Open link under cursor" },

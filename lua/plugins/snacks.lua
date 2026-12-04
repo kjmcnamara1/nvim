@@ -199,7 +199,7 @@ return {
     { "<leader>ghI",     function() Snacks.picker.gh_issue({ state = "all" }) end,                            desc = "Pick: GitHub Issues (all)" },
     { "<leader>ghp",     function() Snacks.picker.gh_pr() end,                                                desc = "Pick: GitHub Pull Requests (open)" },
     { "<leader>ghP",     function() Snacks.picker.gh_pr({ state = "all" }) end,                               desc = "Pick: GitHub Pull Requests (all)" },
-    { "<a-c>",           function() Snacks.bufdelete.delete() end,                                            desc = "Buffer: Delete" },
+    { "<c-bs>",          function() Snacks.bufdelete.delete() end,                                            desc = "Buffer: Delete" },
     { "grf",             function() Snacks.rename.rename_file() end,                                          desc = "LSP: Rename File" },
     { "]]",              function() Snacks.words.jump(vim.v.count1) end,                                      desc = "Next Reference" },
     { "[[",              function() Snacks.words.jump(-vim.v.count1) end,                                     desc = "Prev Reference" },
