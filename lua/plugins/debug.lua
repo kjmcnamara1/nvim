@@ -3,7 +3,6 @@ return {
     "mfussenegger/nvim-dap",
     dependencies = {
       "rcarriga/nvim-dap-ui",
-      "jay-babu/mason-nvim-dap.nvim",
       "Weissle/persistent-breakpoints.nvim",
     },
     cond = profile() == "default",
@@ -51,14 +50,6 @@ return {
       -- dap.listeners.before.event_terminated.dapui_config = dapui.close
       dap.listeners.before.event_exited.dapui_config = dapui.close
     end
-  },
-
-  {
-    "jay-babu/mason-nvim-dap.nvim",
-    dependencies = "mason-org/mason.nvim",
-    cond = profile() == "default",
-    lazy = true,
-    opts = {},
   },
 
   {

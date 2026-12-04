@@ -38,140 +38,45 @@ vim.diagnostic.config({
   },
 })
 
--- Mason tools, grouped by the filetype that needs them. This is the single
--- source of truth: mason-tool-installer's `ensure_installed` is derived from
--- this table (for manual bulk install/update/clean), and the FileType
--- autocmd below installs only the tools for a given filetype the first time
--- it's opened.
-local ft_tools = {
-  json = { "jsonls", "prettierd" },
-  jsonc = { "jsonls", "prettierd" },
-  yaml = { "yamlls", "gh_actions_ls", "prettierd" },
-  toml = { "taplo" },
-  markdown = { "marksman", "prettierd" },
-  css = { "cssls" },
-  scss = { "cssls" },
-  less = { "cssls" },
-  hypr = { "hyprls" },
-  lua = { "lua_ls" },
-  query = { "ts_query_ls" },
-  sh = { "bashls", "shfmt" },
-  bash = { "bashls", "shfmt" },
-  zsh = { "shfmt" },
-  fish = { "fish_lsp" },
-  python = { "basedpyright", "ty", "ruff", "debugpy", "jinja_lsp" },
-  ruby = { "ruby_lsp", "rubocop", "rdbg" },
-  nix = { "nil_ls", "nixfmt" },
-  rust = { "rust_analyzer", "codelldb" },
-}
-
--- Some names in ft_tools are lspconfig server names (e.g. "ruby_lsp",
--- "lua_ls") that differ from their actual Mason registry package name (e.g.
--- "ruby-lsp", "lua-language-server"). Resolve through mason-lspconfig's
--- mapping table, falling back to the raw name for tools that aren't LSP
--- servers (formatters, DAP adapters) where the two already match.
-local function resolve_package_name(name)
-  local ok_mlsp, mappings = pcall(require, "mason-lspconfig.mappings")
-  if ok_mlsp then
-    local ok_map, mason_map = pcall(mappings.get_mason_map)
-    if ok_map and mason_map.lspconfig_to_package[name] then
-      return mason_map.lspconfig_to_package[name]
-    end
-  end
-  return name
-end
-
-local function mason_ensure_installed(names)
-  local ok, registry = pcall(require, "mason-registry")
-  if not ok then return end
-  registry.refresh(function()
-    for _, name in ipairs(names) do
-      local ok_pkg, pkg = pcall(registry.get_package, resolve_package_name(name))
-      if ok_pkg and not pkg:is_installed() then
-        pkg:install()
-      end
-    end
-  end)
-end
-
-vim.api.nvim_create_autocmd("FileType", {
-  group = vim.api.nvim_create_augroup("LazyMasonToolInstall", { clear = true }),
-  pattern = vim.tbl_keys(ft_tools),
-  callback = function(args)
-    mason_ensure_installed(ft_tools[args.match])
-  end,
-})
-
-
 return {
 
+  -- LSP/formatter/debugger binaries are declared (lazy) in
+  -- ~/.config/mise/conf.d/neovim/mise.neovim.toml. miser puts them on PATH
+  -- and enables the matching LSP servers; conform (below) does formatting.
   {
-    "mason-org/mason.nvim",
-    cond = profile() == "default",
-    build = ":MasonUpdate",
-    cmd = { "Mason", "MasonUpdate", "MasonInstall", "MasonUninstall", "MasonUninstallAll", "MasonLog" },
-    keys = {
-      { "<leader>cm", "<cmd>Mason<cr>", desc = "Mason", mode = { "n", "x" } },
-    },
-    opts = {},
-  },
-
-  {
-    "WhoIsSethDaniel/mason-tool-installer.nvim",
-    dependencies = "mason-org/mason.nvim",
-    cond = profile() == "default",
-    cmd = { "MasonToolsInstall", "MasonToolsInstallSync", "MasonToolsUpdate", "MasonToolsUpdateSync", "MasonToolsClean" },
-    opts_extend = { "ensure_installed" },
-    opts = {
-      auto_update = true,
-      -- Tools are installed lazily per-filetype (see the FileType autocmd
-      -- above), not all at once on startup. This list is kept only so
-      -- :MasonToolsInstall / :MasonToolsUpdate / :MasonToolsClean have a full
-      -- set to work with when run manually.
-      run_on_start = false,
-      ensure_installed = (function()
-        local seen, list = {}, {}
-        for _, tools in pairs(ft_tools) do
-          for _, name in ipairs(tools) do
-            if not seen[name] then
-              seen[name] = true
-              table.insert(list, name)
-            end
-          end
-        end
-        return list
-      end)(),
-    },
-  },
-
-  {
-    "mason-org/mason-lspconfig.nvim",
-    dependencies = "mason-org/mason.nvim",
-    cond = profile() == "default",
-    lazy = true,
-    opts = {
-      automatic_enable = {
-        exclude = {
-          -- "rust_analyzer", -- Conflicts with rustaceanvim
-          -- "basedpyright", -- still useful for highlighting
-          -- "ty",
-        },
-      },
-    },
-  },
-
-  {
-    "neovim/nvim-lspconfig",
-    dependencies = {
-      "mason-org/mason-lspconfig.nvim",
-    },
+    "carldaws/miser.nvim",
     cond = profile() == "default",
     lazy = false,
-    event = { "BufReadPre", "BufNewFile" },
     keys = {
+      { "<leader>cm",  "<cmd>Miser status<cr>",                                  desc = "Miser",      mode = { "n", "x" } },
       { "<leader>k",   function() vim.lsp.buf.hover({ border = "rounded" }) end, desc = "LSP: Hover", mode = { "n", "x" }, },
       { "<leader>cil", "<cmd>checkhealth vim.lsp<cr>",                           desc = "Info: LSP",  mode = { "n", "x" }, },
-    }
+    },
+    opts = {
+      -- Tools are lazy in mise: their shims install them on first use, so no
+      -- `mise install` (of the whole global config) on every startup.
+      auto_install = false,
+      auto_format = false, -- conform.nvim handles formatting
+      task_keymaps = { enabled = false }, -- <leader>m is MiniFiles
+      -- mise tool name -> lspconfig server(s), for tools miser doesn't know
+      registry = {
+        -- lazydev provides the Neovim library; skip miser's own on_init
+        ["lua-language-server"] = { config = { on_init = function() end } },
+        marksman = { lsp = "marksman" },
+        ty = { lsp = "ty" },
+        taplo = { lsp = "taplo" },
+        ["pipx:basedpyright"] = { lsp = "basedpyright" },
+        ["npm:vscode-langservers-extracted"] = { lsp = { "jsonls", "cssls" } },
+        ["npm:yaml-language-server"] = { lsp = "yamlls" },
+        ["npm:gh-actions-language-server"] = { lsp = "gh_actions_ls" },
+        ["npm:bash-language-server"] = { lsp = "bashls" },
+        ["npm:fish-lsp"] = { lsp = "fish_lsp" },
+        ["github:ribru17/ts_query_ls"] = { lsp = "ts_query_ls" },
+        ["github:uros-5/jinja-lsp"] = { lsp = "jinja_lsp" },
+        ["github:hyprland-community/hyprls"] = { lsp = "hyprls" },
+        ["cargo:https://github.com/oxalica/nil"] = { lsp = "nil_ls" },
+      },
+    },
   },
 
   {
@@ -187,7 +92,6 @@ return {
 
   {
     "nvimtools/none-ls.nvim",
-    dependencies = "williamboman/mason.nvim",
     cond = profile() == "default",
     cmd = { "NullLsInfo", "NullLsLog" },
     keys = {

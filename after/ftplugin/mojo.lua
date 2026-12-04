@@ -15,5 +15,5 @@ vim.api.nvim_create_autocmd("User", {
   end
 })
 
--- Enable LSP since it is not in mason (and enableable by mason-lspconfig)
+-- Enable LSP since mojo isn't a mise tool (so miser won't enable it)
 vim.lsp.enable("mojo")
