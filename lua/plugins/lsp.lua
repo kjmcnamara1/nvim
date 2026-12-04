@@ -79,8 +79,11 @@ return {
     },
     config = function(plugin, opts)
       -- Bundled lspconfig on rtp now, so ftplugins can vim.lsp.enable()
-      -- servers miser doesn't manage (mojo, qmlls)
+      -- servers miser doesn't manage (mojo)
       vim.opt.rtp:prepend(plugin.dir .. "/deps/nvim-lspconfig")
+      -- System-installed servers (no mise package), enabled with miser's
+      -- batch. qmlls6 comes from qt6-declarative, matching system Qt modules.
+      local system_lsps = { qmlls = "qmlls6" }
       -- setup() makes 4 blocking `mise` calls (~200ms); run it after the
       -- first draw. vim.lsp.enable() then attaches to already-open buffers.
       vim.schedule(function()
@@ -95,6 +98,9 @@ return {
         end
         local ok, err = pcall(require("miser").setup, opts)
         vim.lsp.enable = enable
+        for name, bin in pairs(system_lsps) do
+          if vim.fn.executable(bin) == 1 then table.insert(names, name) end
+        end
         if #names > 0 then enable(names) end
         if not ok then error(err) end
       end)
